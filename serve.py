@@ -357,17 +357,24 @@ class _Reply:
   def model_dump(self, exclude_none=True):
     msg = {"role": "assistant", "content": self.content or None}
     if self.tool_calls:
-      msg["tool_calls"] = [
-          {
-              "id": c.id,
-              "type": "function",
-              "function": {
-                  "name": c.function.name,
-                  "arguments": c.function.arguments,
-              },
-          }
-          for c in self.tool_calls
-      ]
+      calls = []
+      for c in self.tool_calls:
+        entry = {
+            "id": c.id,
+            "type": "function",
+            "function": {
+                "name": c.function.name,
+                "arguments": c.function.arguments,
+            },
+        }
+        # Gemini refuses a tool loop whose assistant turn drops the signed
+        # thought (pilot probe, Dec 15); the non-streaming starter kept it
+        # via model_dump on the SDK object, streamed assembly must too.
+        extra = getattr(c, "extra_content", None)
+        if extra:
+          entry["extra_content"] = extra
+        calls.append(entry)
+      msg["tool_calls"] = calls
     if exclude_none:
       msg = {k: v for k, v in msg.items() if v is not None}
     return msg
@@ -463,11 +470,18 @@ async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
         if delta.content:
           parts.append(delta.content)
         for tc in delta.tool_calls or []:
+          # Gemini's streamed deltas carry index=None (measured Dec 15:
+          # one delta per call, id + full arguments + thought signature);
+          # keying on index alone collapses every call into one slot.
+          key = tc.index if tc.index is not None else (tc.id or len(calls))
           slot = calls.setdefault(
-              tc.index, {"id": "", "name": "", "arguments": ""}
+              key, {"id": "", "name": "", "arguments": "", "extra": None}
           )
           if tc.id:
             slot["id"] = tc.id
+          extra = getattr(tc, "extra_content", None)
+          if extra:
+            slot["extra"] = extra
           fn = getattr(tc, "function", None)
           if fn is not None:
             if fn.name:
@@ -495,6 +509,7 @@ async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
     call = _Call()
     call.id = slot["id"] or f"call_{idx}"
     call.function = fn
+    call.extra_content = slot.get("extra")
     tool_calls.append(call)
   content = "".join(parts)
   reply = _Reply(content if content else None, tool_calls, finish)
