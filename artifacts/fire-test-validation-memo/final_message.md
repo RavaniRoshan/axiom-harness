@@ -1,0 +1,1 @@
+<thought>The user is reporting "gaps" found by a reviewer, but the prompt they've provided is clearly fragmented and contains an internal `<thought>` block that seems to be from a previous attempt. The prompt essentially says: "

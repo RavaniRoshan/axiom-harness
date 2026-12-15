@@ -1,9 +1,30 @@
-# plan-verify: planner, worker, and verifier on Claude Opus 5.5
+# AXIOM: plan–verify with deterministic cross-source verification
 
-Builds on [`minimal`](../minimal/) by running the same agent loop across three
-distinct roles (planner, worker, and verifier) in separate conversations using
-`google-cloud/claude-opus-5-5`. Run `diff -u ../minimal/serve.py serve.py` to
-see the exact changes from `minimal`.
+Forked from the `plan-verify` starter (which builds on `minimal`). The declared
+entry model is `google-cloud/gemini-4-neon` (`submission.yaml`). Three roles run
+in separate conversations — planner, worker, verifier — as in the starter, plus
+an AXIOM stage between the worker and the starter verifier: deliverables are
+reopened deterministically, checked against independent evidence seeded from
+the task inputs (drawing counts, governing register revision), snapshotted,
+and repaired only when material discrepancies are found, with rollback when a
+repair regresses. Variant C (the shipped default, in-code because the kit does
+not forward `AXIOM_VARIANT` into the serve container) adds cross-source
+reconciliation to the starter's internal checks.
+
+## Disclosure: how the committed artifacts were produced
+
+The `artifacts/` in this repo are genuine runner output (`eval/run.py`), but
+they were generated locally with the free-tier dev model
+`gemini/gemma-4-31b-it` and judge — **not** the declared sponsored model. The
+sponsored Vertex path requires billing (the only billing account available is
+closed), so zero-spend rules forced the dev substitution. All five measured
+artifact tasks scored 0.000 at the dev tier; the entry score is the server's
+grade of these same captured deliverables. 24 of 29 tasks are unmeasured and
+reported missing (host RAM gates the 8 GB/12 GB tasks); nothing is fabricated.
+
+Local measurements were made possible by host-only shims/patches (Podman
+docker shim, Harbor timeout/DNS fixes) that are **not** part of this entry and
+do not affect its behavior on the official runner.
 
 ## How it works
 
