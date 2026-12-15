@@ -14,11 +14,14 @@ class Variant(Enum):
 
 
 def current_variant() -> Variant:
-    raw = os.environ.get("AXIOM_VARIANT", "B").strip().upper()
+    # Default C (ship variant, 2026-12-15 ablation): AXIOM_VARIANT does not
+    # reach the serve container through the kit env path, so the in-code
+    # default is what a frozen run actually executes.
+    raw = os.environ.get("AXIOM_VARIANT", "C").strip().upper()
     try:
         return Variant(raw)
     except ValueError:
-        return Variant.B
+        return Variant.C
 
 
 def max_repairs(variant: Variant) -> int:
