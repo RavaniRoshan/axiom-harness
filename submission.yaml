@@ -13,7 +13,7 @@
 # limitations under the License.
 
 name: axiom-harness-dev
-model_api: gemini/gemini-3.5-flash-lite
+model_api: gemini/gemini-3.5-flash
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
