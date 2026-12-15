@@ -374,13 +374,35 @@ class _Reply:
 
 
 async def _close_stream(stream):
-  """Best-effort abort of a stalled stream; never raises."""
+  """Best-effort abort of a stalled stream; never raises.
+
+  wait_for cancellation alone does not reliably unblock httpx reads on
+  half-closed sockets (measured), so also force-close the underlying
+  response/transport when available.
+  """
   try:
     closer = getattr(stream, "close", None)
     if closer is not None:
       result = closer()
       if result is not None and hasattr(result, "__await__"):
-        await result
+        await asyncio.wait_for(result, timeout=10)
+  except Exception:
+    pass
+  try:
+    response = getattr(stream, "response", None)
+    transport = getattr(response, "_transport", None) if response else None
+    # httpx2 AsyncResponse exposes the raw stream via `stream` attr chain in
+    # some versions; fall back to closing the client connection pool entry.
+    raw = getattr(response, "stream", None) if response else None
+    for obj in (raw, transport):
+      closer = getattr(obj, "close", None) if obj is not None else None
+      if closer is not None:
+        try:
+          result = closer()
+          if result is not None and hasattr(result, "__await__"):
+            await asyncio.wait_for(result, timeout=5)
+        except Exception:
+          pass
   except Exception:
     pass
 
@@ -406,18 +428,30 @@ async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
   calls: dict[int, dict] = {}
   finish = None
   usage = None
-  # Per-chunk stall bound: each __anext__ gets STREAM_STALL_SEC, so a
-  # half-closed socket aborts promptly instead of hanging the step.
+  # Per-chunk stall bound: each __anext__ gets STREAM_STALL_SEC. The
+  # iterator must be advanced via a persistent task: cancelling a bare
+  # __anext__ coroutine does not reliably unblock the underlying read on
+  # half-closed sockets (measured), so on stall we cancel the task AND
+  # force-close the stream.
   ait = stream.__aiter__()
+  pending = None
   try:
     async with asyncio.timeout(cap):
       while True:
+        if pending is None:
+          pending = asyncio.ensure_future(ait.__anext__())
         try:
           chunk = await asyncio.wait_for(
-              ait.__anext__(), timeout=STREAM_STALL_SEC
+              asyncio.shield(pending), timeout=STREAM_STALL_SEC
           )
+          pending = None
         except StopAsyncIteration:
+          pending = None
           break
+        except asyncio.TimeoutError:
+          pending.cancel()
+          await _close_stream(stream)
+          raise asyncio.TimeoutError("stream stalled or exceeded cap") from None
         if chunk.usage is not None:
           usage = chunk.usage
         if not chunk.choices:
