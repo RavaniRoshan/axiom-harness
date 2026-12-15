@@ -96,11 +96,16 @@ MAX_FIX_ROUNDS = 2
 # calls are non-streaming, a max-effort response can take over 15 minutes
 # before any bytes arrive, so the timeout matches the egress proxy's 30-minute
 # idle limit.
-# AXIOM NOTE (pilot finding, Dec 15): a non-streaming call wedged past this
-# timeout on a half-closed socket and never retried. Hard cap each awaited
-# call in agent() via asyncio.wait_for (already present) and route
-# APITimeoutError through recover(); streaming migration is the freeze item.
+# AXIOM NOTE (pilot finding, Dec 15): non-streaming calls wedged past this
+# timeout on half-closed sockets and never retried (measured twice). Model
+# calls therefore stream (see _stream_reply): each chunk wait is bounded,
+# and a stall aborts the stream into recover(). The 1800s value remains
+# only as the SDK's connect/first-byte ceiling.
 client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
+# Seconds of silence between streamed chunks before aborting the reply.
+STREAM_STALL_SEC = 300
+# Hard cap on one streamed reply, independent of the step deadline.
+STREAM_CAP_SEC = 1800
 
 PLANNER = """You plan an engineering task that another engineer will carry out in a Linux container with no internet \
 access. Inspect the task's files with your tools (bash starts in {workdir}), but do not create or change any file. \
@@ -341,6 +346,127 @@ def conversation(system, session, prompt):
   ]
 
 
+class _Reply:
+  """Assembled streamed reply with the starter's expected surface."""
+
+  def __init__(self, content, tool_calls, finish_reason):
+    self.content = content
+    self.tool_calls = tool_calls
+    self._finish_reason = finish_reason
+
+  def model_dump(self, exclude_none=True):
+    msg = {"role": "assistant", "content": self.content or None}
+    if self.tool_calls:
+      msg["tool_calls"] = [
+          {
+              "id": c.id,
+              "type": "function",
+              "function": {
+                  "name": c.function.name,
+                  "arguments": c.function.arguments,
+              },
+          }
+          for c in self.tool_calls
+      ]
+    if exclude_none:
+      msg = {k: v for k, v in msg.items() if v is not None}
+    return msg
+
+
+async def _close_stream(stream):
+  """Best-effort abort of a stalled stream; never raises."""
+  try:
+    closer = getattr(stream, "close", None)
+    if closer is not None:
+      result = closer()
+      if result is not None and hasattr(result, "__await__"):
+        await result
+  except Exception:
+    pass
+
+
+async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
+  """Streams one model reply, bounding every chunk wait.
+
+  Returns (reply, usage). Raises asyncio.TimeoutError on stall/cap (the
+  caller routes it through recover()); openai.APIError propagates.
+  """
+  stream = await client.chat.completions.create(
+      model=MODEL,
+      messages=marked(messages),
+      tools=tools,
+      tool_choice="none" if wrap_up else "auto",
+      reasoning_effort=EFFORT,
+      max_completion_tokens=MAX_OUTPUT_TOKENS,
+      stream=True,
+      stream_options={"include_usage": True},
+  )
+  cap = STREAM_CAP_SEC if timeout is None else min(timeout, STREAM_CAP_SEC)
+  parts: list[str] = []
+  calls: dict[int, dict] = {}
+  finish = None
+  usage = None
+  # Per-chunk stall bound: each __anext__ gets STREAM_STALL_SEC, so a
+  # half-closed socket aborts promptly instead of hanging the step.
+  ait = stream.__aiter__()
+  try:
+    async with asyncio.timeout(cap):
+      while True:
+        try:
+          chunk = await asyncio.wait_for(
+              ait.__anext__(), timeout=STREAM_STALL_SEC
+          )
+        except StopAsyncIteration:
+          break
+        if chunk.usage is not None:
+          usage = chunk.usage
+        if not chunk.choices:
+          continue
+        ch = chunk.choices[0]
+        if ch.finish_reason:
+          finish = ch.finish_reason
+        delta = ch.delta
+        if delta.content:
+          parts.append(delta.content)
+        for tc in delta.tool_calls or []:
+          slot = calls.setdefault(
+              tc.index, {"id": "", "name": "", "arguments": ""}
+          )
+          if tc.id:
+            slot["id"] = tc.id
+          fn = getattr(tc, "function", None)
+          if fn is not None:
+            if fn.name:
+              slot["name"] = fn.name
+            if fn.arguments:
+              slot["arguments"] += fn.arguments
+        # Bound inter-chunk silence: asyncio.timeout caps the whole reply;
+        # a per-chunk stall needs the wait_for around __anext__ instead.
+  except TimeoutError:
+    await _close_stream(stream)
+    raise asyncio.TimeoutError("stream stalled or exceeded cap") from None
+
+  class _Fn:
+    pass
+
+  class _Call:
+    pass
+
+  tool_calls = []
+  for idx in sorted(calls):
+    slot = calls[idx]
+    fn = _Fn()
+    fn.name = slot["name"]
+    fn.arguments = slot["arguments"] or "{}"
+    call = _Call()
+    call.id = slot["id"] or f"call_{idx}"
+    call.function = fn
+    tool_calls.append(call)
+  content = "".join(parts)
+  reply = _Reply(content if content else None, tool_calls, finish)
+  return reply, usage
+
+
 async def agent(session, messages, tools, until, final=False):
   """Runs the tool-calling loop on `messages` until the model answers.
 
@@ -376,20 +502,17 @@ async def agent(session, messages, tools, until, final=False):
     else:
       timeout = left - until
     try:
-      reply = await asyncio.wait_for(
-          client.chat.completions.create(
-              model=MODEL,
-              messages=marked(messages),
-              tools=tools,
-              tool_choice="none" if wrap_up else "auto",
-              reasoning_effort=EFFORT,
-              max_completion_tokens=MAX_OUTPUT_TOKENS,
-          ),
-          timeout,
+      reply, usage = await _stream_reply(
+          session,
+          messages,
+          tools,
+          wrap_up=wrap_up,
+          timeout=timeout,
       )
     except (asyncio.TimeoutError, openai.APITimeoutError) as exc:
-      # APITimeoutError is an APIError subclass whose status_code is None;
-      # recover() retries it. asyncio.TimeoutError comes from wait_for.
+      # A wedged non-streaming read ignores both the SDK timeout and
+      # wait_for cancellation (pilot finding). Streaming bounds each chunk
+      # wait instead; on timeout, abort the stream and retry via recover().
       if isinstance(exc, openai.APIError) and await recover(
           session, messages, exc, waits, until
       ):
@@ -402,18 +525,15 @@ async def agent(session, messages, tools, until, final=False):
         continue
       raise
     waits = iter(RETRY_WAITS)
-    if reply.usage:
-      details = getattr(reply.usage, "prompt_tokens_details", None)
+    if usage is not None:
+      details = getattr(usage, "prompt_tokens_details", None)
       await session.usage(
           MODEL,
-          reply.usage.prompt_tokens,
-          reply.usage.completion_tokens,
+          usage.prompt_tokens,
+          usage.completion_tokens,
           getattr(details, "cached_tokens", 0) or 0,
       )
-    message, cut = (
-        reply.choices[0].message,
-        reply.choices[0].finish_reason == "length",
-    )
+    message, cut = reply, getattr(reply, "_finish_reason", None) == "length"
     text = head + (message.content or "")
     if final and text:
       session.final_message = text
