@@ -96,6 +96,10 @@ MAX_FIX_ROUNDS = 2
 # calls are non-streaming, a max-effort response can take over 15 minutes
 # before any bytes arrive, so the timeout matches the egress proxy's 30-minute
 # idle limit.
+# AXIOM NOTE (pilot finding, Dec 15): a non-streaming call wedged past this
+# timeout on a half-closed socket and never retried. Hard cap each awaited
+# call in agent() via asyncio.wait_for (already present) and route
+# APITimeoutError through recover(); streaming migration is the freeze item.
 client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
 
 PLANNER = """You plan an engineering task that another engineer will carry out in a Linux container with no internet \
@@ -383,7 +387,13 @@ async def agent(session, messages, tools, until, final=False):
           ),
           timeout,
       )
-    except asyncio.TimeoutError:
+    except (asyncio.TimeoutError, openai.APITimeoutError) as exc:
+      # APITimeoutError is an APIError subclass whose status_code is None;
+      # recover() retries it. asyncio.TimeoutError comes from wait_for.
+      if isinstance(exc, openai.APIError) and await recover(
+          session, messages, exc, waits, until
+      ):
+        continue
       if wrap_up:
         return head
       continue
