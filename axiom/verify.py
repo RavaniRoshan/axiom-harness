@@ -20,6 +20,21 @@ from axiom.variants import Variant
 _NUMBER = re.compile(r"-?\d[\d,]*")
 
 
+def _expects_workbook(ledger: Ledger) -> bool:
+    """True when seeded evidence implies a workbook deliverable.
+
+    Drawing-count or register evidence only exists when the task inputs
+    carry the takeoff chain a BOM workbook summarizes; tasks delivering
+    other formats (e.g. an IFC model) seed neither, so demanding an .xlsx
+    there manufactures a false discrepancy (pilot 3, Dec 15).
+    """
+    if ledger.counts_from_evidence():
+        return True
+    return any(
+        ev.id == "register:governing" for ev in ledger.evidence
+    )
+
+
 def _results_from_reconcile(issues: list[dict], workbook_name: str) -> list[CheckResult]:
     out: list[CheckResult] = []
     for issue in issues:
@@ -181,7 +196,7 @@ def verify_outputs(
             data_by_path[workbook] = extractors.extract_workbook(workbook)
         except Exception:
             pass
-    else:
+    elif _expects_workbook(ledger):
         results.append(
             CheckResult(
                 name="workbook-present",

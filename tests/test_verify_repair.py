@@ -87,6 +87,33 @@ def test_decide_keep_requires_improvement():
     assert decide_keep(after, before) is False
 
 
+def test_workbook_present_stands_down_without_workbook_evidence(tmp_path):
+    # IFC/other-format tasks seed no drawing/register evidence: demanding
+    # an .xlsx manufactures a false discrepancy (pilot 3 regression).
+    out = tmp_path / "out"
+    out.mkdir(parents=True)
+    (out / "model.ifc").write_text("ISO-10303-21;")
+    results = verify_outputs(tmp_path, Ledger(), Variant.C)
+    assert not [r for r in results if r.name == "workbook-present"]
+
+
+def test_workbook_present_fails_with_drawing_evidence(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir(parents=True)
+    (out / "memo.md").write_text("nothing yet")
+    led = Ledger()
+    led.add_evidence(Evidence(
+        id="drawing:plan.pdf:Kitchen|socket",
+        source_file="plan.pdf",
+        source_ref="Kitchen|socket",
+        normalized_value=8.0,
+        downstream=["bom"],
+    ))
+    results = verify_outputs(tmp_path, led, Variant.C)
+    failed = [r for r in results if r.name == "workbook-present" and r.status == "fail"]
+    assert failed and failed[0].severity == "major"
+
+
 def test_report_is_short_and_specific(tmp_path):
     ws = make_workspace(tmp_path, room_a_qty=8, cached_total=156, memo_total=156)
     results = verify_outputs(ws, _ledger_with_counts(), Variant.C)
