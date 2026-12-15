@@ -26,8 +26,16 @@ def test_rollback_to_latest_safe():
 
 
 def test_no_repair_inside_reserve():
-    c = Controller(deadline_monotonic=time.monotonic() + 60, reserve_frac=0.5)
+    # 60s budget, 50% reserve = 30s; with 29s left we are inside the reserve
+    c = Controller(
+        deadline_monotonic=time.monotonic() + 29,
+        start_monotonic=time.monotonic() - 31,
+        reserve_frac=0.5,
+    )
     assert c.can_repair() is False
+    # ...but at the start (60s left) repair is still allowed
+    c2 = Controller(deadline_monotonic=time.monotonic() + 60, reserve_frac=0.5)
+    assert c2.can_repair() is True
 
 
 def test_repair_budget_exhausted():
