@@ -31,9 +31,19 @@ import asyncio
 import json
 import os
 import re
+import tempfile
+from pathlib import Path
 
 import openai
 import taskbridge
+
+from axiom import extractors
+from axiom.batch import seed_evidence_from_inputs, uncertainty_text
+from axiom.controller import Controller
+from axiom.ledger import Ledger
+from axiom.repair import build_discrepancy_report, decide_keep, repair_prompt
+from axiom.variants import Variant, current_variant, max_repairs
+from axiom.verify import verify_outputs
 
 MODEL = os.environ["MODEL_NAME"]
 # The model's highest reasoning level: max for Claude, GLM, GPT-6 and
@@ -435,6 +445,124 @@ async def agent(session, messages, tools, until, final=False):
       )
 
 
+async def _fetch_inputs(session, mirror: Path) -> None:
+  """Mirrors the task container's inputs/ into a local temp tree."""
+  try:
+    listing = await session.exec(
+        "find inputs -type f -size -10M 2>/dev/null | head -200"
+    )
+  except Exception:  # best-effort evidence seeding; never block the run
+    return
+  if listing.get("exit_code") != 0:
+    return
+  for rel in (listing.get("output") or "").splitlines():
+    rel = rel.strip()
+    if not rel or ".." in rel.split("/"):
+      continue
+    try:
+      data = await session.read_file(rel)
+    except Exception:
+      continue
+    dest = mirror / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+
+
+async def _verify_and_repair(session, work, summary, plan, task, variant):
+  """AXIOM stage (variants B/C/D): reopen deliverables in the task
+  container via a mirrored tree, run deterministic checks, snapshot the
+  candidate, and spend repair rounds only on material discrepancies.
+  Variant D uses the starter's generic verifier instead of cross-source
+  checks. Returns the (possibly updated) worker summary."""
+  if variant is Variant.A:
+    return summary
+  total = session.time_left()
+  controller = Controller(
+      deadline_monotonic=(
+          session.deadline if total is not None else None
+      ),
+      max_repairs=max_repairs(variant),
+  )
+  ledger = Ledger()
+  with tempfile.TemporaryDirectory(prefix="axiom-verify-") as td:
+    mirror = Path(td)
+    # best-effort: list deliverables and snapshot their bytes
+    try:
+      listing = await session.exec(
+          "find . -path ./inputs -prune -o -type f -size -10M -print"
+          " 2>/dev/null | head -200"
+      )
+      rels = [
+          line.strip()
+          for line in (listing.get("output") or "").splitlines()
+          if line.strip() and ".." not in line.split("/")
+      ]
+    except Exception:
+      rels = []
+    await _fetch_inputs(session, mirror)
+    seed_evidence_from_inputs(mirror, ledger)
+    snapshot: dict[str, bytes] = {}
+    for rel in rels:
+      try:
+        snapshot[rel] = await session.read_file(rel)
+      except Exception:
+        continue
+    controller.snapshot(snapshot)
+
+    checks = verify_outputs(mirror, ledger, variant, outputs_subdir=".")
+    await session.log(
+        f"axiom-verify ({variant.value}): "
+        + "; ".join(f"{c.name}={c.status}" for c in checks)
+    )
+    while ledger.material_failures() and controller.can_repair():
+      controller.record_repair()
+      before = list(checks)
+      report = build_discrepancy_report(ledger.material_failures())
+      if variant is Variant.D:
+        prompt = (
+            "A reviewer reopened your deliverables and reported:\n"
+            f"{report}\n\nFix these issues, then reply with your updated"
+            " summary."
+        )
+      else:
+        prompt = repair_prompt(report)
+      work.append({"role": "user", "content": prompt})
+      summary = (
+          await agent(session, work, TOOLS, WRAP_UP_SEC, final=True) or summary
+      )
+      # refresh the mirror with repaired files
+      for rel in rels:
+        try:
+          data = await session.read_file(rel)
+        except Exception:
+          continue
+        dest = mirror / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+      after = verify_outputs(mirror, ledger, variant, outputs_subdir=".")
+      if decide_keep(before, after):
+        checks = after
+        snap2: dict[str, bytes] = {}
+        for rel in rels:
+          try:
+            snap2[rel] = await session.read_file(rel)
+          except Exception:
+            continue
+        controller.snapshot(snap2)
+      else:
+        await session.log("axiom-verify: repair regressed; rolling back")
+        for rel, blob in controller.current_bytes().items():
+          try:
+            await session.write_file(rel, blob)
+          except Exception:
+            pass
+        break
+    note = uncertainty_text(ledger)
+    if note and summary:
+      summary = summary.rstrip() + "\n\n" + note
+  return summary
+
+
 async def solve(session):
   """Executes the planner, worker, and verifier loop for `session`.
 
@@ -480,6 +608,16 @@ async def solve(session):
   await session.log(f"plan: {plan[:1000]}")
   work = conversation(WORKER, session, f"{task}\n\n## Plan\n{plan}")
   summary = await agent(session, work, TOOLS, until(CHECK_SHARE), final=True)
+  variant = current_variant()
+  if variant is not Variant.A:
+    # AXIOM deterministic verify/repair stage (B/C) or generic-review
+    # variant (D); variant A keeps the starter loop exactly as-is.
+    try:
+      summary = await _verify_and_repair(
+          session, work, summary, plan, task, variant
+      )
+    except Exception as exc:  # verification must never sink a good run
+      await session.log(f"axiom-verify skipped after error: {exc}")
   for _ in range(MAX_FIX_ROUNDS):
     if not time_for(until(CHECK_SHARE / 2)):
       break

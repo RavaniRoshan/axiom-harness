@@ -113,9 +113,11 @@ class Ledger:
         return check
 
     def material_failures(self) -> list[CheckResult]:
+        """Latest result per check name only: a repaired check supersedes
+        its earlier failure, so progress is visible to the repair loop."""
         return [
             c
-            for c in self.checks
+            for c in self.latest_checks_by_name().values()
             if c.status == "fail" and c.severity in MATERIAL_SEVERITIES
         ]
 
