@@ -114,9 +114,12 @@ to use, and how to check it."""
 
 WORKER = """You are an expert engineer working on a task in a Linux container with no internet access. Your tools \
 act inside it, and bash starts in {workdir}. A plan for the task follows it; use it, and correct it where the files \
-show it is wrong. Compute with code, not by hand. Write each deliverable exactly where and in the format the task \
-asks, then open it again to check it. When you are done, reply without calling a tool: a short summary of each \
-deliverable, where it is, and the key results."""
+show it is wrong. Compute with code, not by hand. In your first steps, create skeleton deliverables at their exact \
+final paths (in `output/` when the task names one) and fill them in incrementally — start by running any input \
+text extraction the task needs (e.g. `pdftotext -layout`, `tesseract`) and saving the text beside the inputs. \
+Write each deliverable exactly where and in the format the task asks, then reopen it with a real reader \
+(openpyxl/python-docx/zipfile/head, not just `ls`) to check it. When you are done, reply without calling a tool: \
+a short summary of each deliverable, where it is, and the key results."""
 
 VERIFIER = """You check an engineer's work on a task in a Linux container. You get the task, the plan, and the \
 engineer's summary of what was delivered. Open every deliverable with your tools (bash starts in {workdir}) and check \
@@ -536,6 +539,7 @@ async def agent(session, messages, tools, until, final=False):
   """
   # head: the start of an answer cut off at the output limit
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
+  stalls = 0  # consecutive non-wrap-up timeouts; cap prevents infinite retry
   while True:
     left = session.time_left()  # None when the task has no time limit
     wrap_up = left is not None and left < until
@@ -568,11 +572,18 @@ async def agent(session, messages, tools, until, final=False):
         continue
       if wrap_up:
         return head
+      stalls += 1
+      if stalls >= 3:
+        await session.log(
+            "agent: 3 consecutive stalled replies; wrapping up with head"
+        )
+        return head
       continue
     except openai.APIError as exc:
       if await recover(session, messages, exc, waits, until):
         continue
       raise
+    stalls = 0
     waits = iter(RETRY_WAITS)
     if usage is not None:
       details = getattr(usage, "prompt_tokens_details", None)
@@ -663,6 +674,7 @@ async def _verify_and_repair(session, work, summary, plan, task, variant):
       max_repairs=max_repairs(variant),
   )
   ledger = Ledger()
+  ledger.instruction_text = task or ""
   with tempfile.TemporaryDirectory(prefix="axiom-verify-") as td:
     mirror = Path(td)
     # best-effort: list deliverables and snapshot their bytes
@@ -709,7 +721,21 @@ async def _verify_and_repair(session, work, summary, plan, task, variant):
       summary = (
           await agent(session, work, TOOLS, WRAP_UP_SEC, final=True) or summary
       )
-      # refresh the mirror with repaired files
+      # refresh the mirror with repaired files; re-list so files a repair
+      # CREATED (e.g. the missing deliverable) are mirrored and re-verified,
+      # not just the pre-repair set (R7).
+      try:
+        relisting = await session.exec(
+            "find . -path ./inputs -prune -o -type f -size -10M -print"
+            " 2>/dev/null | head -200"
+        )
+        rels = [
+            line.strip()
+            for line in (relisting.get("output") or "").splitlines()
+            if line.strip() and ".." not in line.split("/")
+        ]
+      except Exception:
+        pass
       for rel in rels:
         try:
           data = await session.read_file(rel)
@@ -730,9 +756,18 @@ async def _verify_and_repair(session, work, summary, plan, task, variant):
         controller.snapshot(snap2)
       else:
         await session.log("axiom-verify: repair regressed; rolling back")
-        for rel, blob in controller.current_bytes().items():
+        keep = controller.current_bytes()
+        for rel, blob in keep.items():
           try:
             await session.write_file(rel, blob)
+          except Exception:
+            pass
+        # delete files the regressed repair created but the snapshot lacks
+        created = [r for r in rels if r not in keep]
+        if created:
+          joined = " ".join("\\'" + r.replace("'", "\\'") + "\\'" for r in created)
+          try:
+            await session.exec(f"rm -f {joined}")
           except Exception:
             pass
         break

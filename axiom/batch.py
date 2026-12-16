@@ -120,12 +120,14 @@ def run_local(
     variant: Variant = Variant.B,
     budget_sec: float = 600.0,
     max_rounds: int | None = None,
+    instruction: str = "",
 ) -> dict:
     """Run worker -> verify -> (repair rounds) -> keep/rollback. Returns a
     JSON-serializable outcome dict including the persisted ledger."""
     workspace = Path(workspace)
     (workspace / "out").mkdir(parents=True, exist_ok=True)
     ledger = Ledger()
+    ledger.instruction_text = instruction or ""
     seed_evidence_from_inputs(workspace, ledger)
 
     limit = max_repairs(variant) if max_rounds is None else max_rounds

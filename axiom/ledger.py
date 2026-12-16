@@ -71,6 +71,9 @@ class Ledger:
         self.evidence: list[Evidence] = []
         self.checks: list[CheckResult] = []
         self.candidates: list[Candidate] = []
+        # Not persisted: free-text task instruction used only to derive the
+        # deliverable contract in verify (R1). Set by serve/lab drivers.
+        self.instruction_text: str = ""
 
     # --- requirements -------------------------------------------------
     def add_requirement(self, req: Requirement) -> Requirement:

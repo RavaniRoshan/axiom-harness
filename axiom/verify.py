@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from axiom import extractors
+from axiom import contract, extractors
 from axiom.ledger import CheckResult, Ledger
 from axiom.variants import Variant
 
@@ -124,7 +124,7 @@ def _check_workbook(
     return results
 
 
-def _check_package(outputs_dir: Path) -> list[CheckResult]:
+def _check_package(outputs_dir: Path, ledger: Ledger) -> list[CheckResult]:
     results: list[CheckResult] = []
     zips = sorted(outputs_dir.rglob("*.zip"))
     for zpath in zips:
@@ -159,7 +159,11 @@ def _check_package(outputs_dir: Path) -> list[CheckResult]:
                     affected_files=[zpath.name],
                 )
             )
-        if not any(n.lower().endswith(".xlsx") for n in names):
+        # Workbook-in-archive is only expected on workbook-chain tasks;
+        # demanding it elsewhere is the pilot-3 false-positive class (R1).
+        if not any(n.lower().endswith(".xlsx") for n in names) and _expects_workbook(
+            ledger
+        ):
             results.append(
                 CheckResult(
                     name="package-members",
@@ -206,7 +210,23 @@ def verify_outputs(
             )
         )
 
-    results.extend(_check_package(out_dir))
+    results.extend(_check_package(out_dir, ledger))
+
+    # R1: instruction-derived deliverable contract (Tier B explicit paths
+    # are major; Tier A reopen-whatever-exists checks are minor).
+    expectations = contract.extract_expectations(
+        getattr(ledger, "instruction_text", "") or ""
+    )
+    if expectations["paths"] or expectations["exts"]:
+        results.extend(
+            contract.check_contract(out_dir, expectations, outputs_subdir)
+        )
+    else:
+        # No explicit contract: still reopen found files (Tier A only).
+        if out_dir.exists():
+            for p in sorted(out_dir.rglob("*")):
+                if p.is_file():
+                    results.extend(contract._check_found_file(p, out_dir))
 
     # memo figure agreement (only when both exist)
     memos = sorted(out_dir.rglob("*.md")) if out_dir.exists() else []
