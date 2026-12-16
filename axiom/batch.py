@@ -29,8 +29,11 @@ def seed_evidence_from_inputs(workspace: Path, ledger: Ledger) -> None:
     inputs = workspace / "inputs"
     if not inputs.exists():
         return
-    register = inputs / "register.csv"
-    if register.exists():
+    # Recursive discovery: real task trees scatter inputs under nested
+    # project folders; the flat inputs/register.csv keeps priority.
+    registers = sorted(inputs.rglob("register.csv"))
+    register = registers[0] if registers else inputs / "register.csv"
+    if registers:
         gov = extractors.governing_revision(extractors.extract_register(register))
         ledger.add_evidence(
             Evidence(
@@ -59,7 +62,7 @@ def seed_evidence_from_inputs(workspace: Path, ledger: Ledger) -> None:
                 downstream=["drawing-counts"],
             )
         )
-    for pdf in sorted(inputs.glob("*.pdf")):
+    for pdf in sorted(inputs.rglob("*.pdf")):
         if "legend" in pdf.name.lower():
             continue
         text = extractors.extract_pdf_text(pdf)
