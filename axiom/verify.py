@@ -69,12 +69,15 @@ def _check_workbook(
             )
         ]
     if not data.rows:
+        # A workbook that doesn't match the BOM shape (room/type/qty/price)
+        # is not evidence of a bad deliverable — other task types use other
+        # layouts. Unresolved/minor: logged, never triggers repair (audit C4).
         return [
             CheckResult(
                 name="workbook-rows",
-                status="fail",
-                severity="major",
-                detail="workbook has no data rows",
+                status="unresolved",
+                severity="minor",
+                detail="workbook does not match BOM shape (no rows parsed)",
                 affected_files=[display_name],
             )
         ]

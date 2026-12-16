@@ -104,6 +104,10 @@ MAX_FIX_ROUNDS = 2
 client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
 # Seconds of silence between streamed chunks before aborting the reply.
 STREAM_STALL_SEC = 300
+# Bound for the FIRST chunk: reasoning models think silently for minutes
+# before the first token (kit docs); aborting slow-but-legitimate first
+# chunks zeroes tasks (audit A3). Inter-chunk bound stays tight.
+STREAM_FIRST_CHUNK_SEC = 900
 # Hard cap on one streamed reply, independent of the step deadline.
 STREAM_CAP_SEC = 1800
 
@@ -449,23 +453,27 @@ async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
   calls: dict[int, dict] = {}
   finish = None
   usage = None
-  # Per-chunk stall bound: each __anext__ gets STREAM_STALL_SEC. The
+  # Per-chunk stall bound: each __anext__ gets STREAM_STALL_SEC, except the
+  # first chunk which gets STREAM_FIRST_CHUNK_SEC (silent reasoning). The
   # iterator must be advanced via a persistent task: cancelling a bare
   # __anext__ coroutine does not reliably unblock the underlying read on
   # half-closed sockets (measured), so on stall we cancel the task AND
   # force-close the stream.
   ait = stream.__aiter__()
   pending = None
+  first = True
   try:
     async with asyncio.timeout(cap):
       while True:
         if pending is None:
           pending = asyncio.ensure_future(ait.__anext__())
+        bound = STREAM_FIRST_CHUNK_SEC if first else STREAM_STALL_SEC
         try:
           chunk = await asyncio.wait_for(
-              asyncio.shield(pending), timeout=STREAM_STALL_SEC
+              asyncio.shield(pending), timeout=bound
           )
           pending = None
+          first = False
         except StopAsyncIteration:
           pending = None
           break

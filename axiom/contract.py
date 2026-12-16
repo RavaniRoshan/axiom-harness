@@ -98,8 +98,9 @@ def check_contract(
                 )
             )
 
-    # Tier B (extension level): if the instruction requires a format, at
-    # least one file of that format must be present somewhere.
+    # Extension level: an instruction merely *mentioning* a format (often
+    # an input) must not manufacture a major failure. Minor only; explicit
+    # named paths above remain the major tier (audit C4).
     have_exts = {p.suffix.lower().lstrip(".") for p in present}
     for ext in expectations.get("exts", []):
         if ext not in have_exts:
@@ -107,10 +108,11 @@ def check_contract(
                 CheckResult(
                     name=f"contract-ext-{ext}",
                     status="fail",
-                    severity="major",
+                    severity="minor",
                     detail=(
-                        f"instruction requires a .{ext} deliverable but none "
-                        f"exists under {display_subdir}/"
+                        f"instruction mentions .{ext} but no .{ext} file "
+                        f"exists under {display_subdir}/ (not treated as "
+                        f"a required deliverable without a named path)"
                     ),
                 )
             )
