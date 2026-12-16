@@ -70,6 +70,11 @@ def compliant_worker(workspace: Path, report: str | None) -> None:
         return
     data = extractors.extract_workbook(inputs / "bom.xlsx")
     prices = {row.device_type: row.unit_price for row in data.rows}
+    # a repair must recompute from source evidence, not trust the faulty
+    # workbook: prefer the independent supplier rate table when present
+    supplier = inputs / "supplier_prices.csv"
+    if supplier.exists():
+        prices.update(extractors.extract_price_table(supplier))
     wb = Workbook()
     ws = wb.active
     ws.append(["room", "device_type", "qty", "unit_price", "extended"])
