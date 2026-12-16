@@ -111,6 +111,37 @@ def extract_register(path: Path) -> list[dict]:
     return extract_register_bytes(Path(path).read_bytes())
 
 
+_PRICE_KEY_COLS = ("device_type", "type", "item", "device", "name")
+_PRICE_VAL_COLS = ("unit_price", "price", "rate", "cost", "unit_cost")
+
+
+def extract_price_table(path: Path) -> dict[str, int]:
+    """Parses an independent unit-price table (CSV) into {type: price}.
+
+    Accepts any CSV whose header has one key-like column and one price-like
+    column; anything else yields {} (never a guess). Values round to int,
+    the workbook's own unit.
+    """
+    rows = extract_register_bytes(Path(path).read_bytes())
+    if not rows:
+        return {}
+    header = {h.strip().lower() for h in rows[0] if h}
+    key_col = next((c for c in _PRICE_KEY_COLS if c in header), None)
+    val_col = next((c for c in _PRICE_VAL_COLS if c in header), None)
+    if key_col is None or val_col is None:
+        return {}
+    prices: dict[str, int] = {}
+    for row in rows:
+        key = str(row.get(key_col, "")).strip()
+        try:
+            value = float(str(row.get(val_col, "")).strip())
+        except ValueError:
+            continue
+        if key and value > 0:
+            prices[key] = round(value)
+    return prices
+
+
 GOVERNING_STATUSES = {"governing", "active", "current", "issued"}
 
 

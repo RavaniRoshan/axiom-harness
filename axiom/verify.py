@@ -124,6 +124,26 @@ def _check_workbook(
         if evidence_counts:
             issues = extractors.reconcile(data, evidence_counts)
             results.extend(_results_from_reconcile(issues, display_name))
+        # Unit prices are invisible to internal checks (formula and cache
+        # agree on the same wrong number); only an independent price table
+        # can contradict them (lab price-change class).
+        prices = ledger.prices_from_evidence()
+        for row in data.rows:
+            expected = prices.get(row.device_type)
+            if expected is not None and float(row.unit_price) != expected:
+                results.append(
+                    CheckResult(
+                        name="price-mismatch",
+                        status="fail",
+                        severity="major",
+                        detail=(
+                            f"{row.room} {row.device_type}: workbook unit "
+                            f"price {row.unit_price} != independent source "
+                            f"{expected:g}"
+                        ),
+                        affected_files=[display_name],
+                    )
+                )
     return results
 
 

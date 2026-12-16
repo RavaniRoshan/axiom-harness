@@ -110,6 +110,15 @@ class Ledger:
             )
         return counts
 
+    def prices_from_evidence(self) -> dict[str, float]:
+        """Independent unit prices seeded as 'price|<device_type>' evidence."""
+        prices: dict[str, float] = {}
+        for ev in self.evidence:
+            if ev.source_ref.startswith("price|") and ev.normalized_value:
+                _, dtype = ev.source_ref.split("|", 1)
+                prices.setdefault(dtype, float(ev.normalized_value))
+        return prices
+
     # --- checks -------------------------------------------------------
     def add_check(self, check: CheckResult) -> CheckResult:
         self.checks.append(check)

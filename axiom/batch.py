@@ -84,6 +84,25 @@ def seed_evidence_from_inputs(workspace: Path, ledger: Ledger) -> None:
                     downstream=["bom"],
                 )
             )
+    # independent unit prices from any CSV that looks like a price table
+    for csv_path in sorted(inputs.rglob("*.csv")):
+        if csv_path.name == "register.csv":
+            continue
+        table = extractors.extract_price_table(csv_path)
+        for dtype, price in sorted(table.items()):
+            ledger.add_evidence(
+                Evidence(
+                    id=f"price:{dtype}",
+                    source_file=csv_path.name,
+                    source_ref=f"price|{dtype}",
+                    raw_value=str(price),
+                    raw_unit="currency/device",
+                    normalized_value=float(price),
+                    normalized_unit="price",
+                    confidence=0.9,
+                    downstream=["bom"],
+                )
+            )
 
 
 def uncertainty_text(ledger: Ledger) -> str | None:
