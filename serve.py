@@ -169,6 +169,15 @@ TOOLS = [
 ]
 READ_ONLY = TOOLS[:2]
 
+MCP_CALL_TOOL = tool(
+    "mcp_call",
+    "Call a tool on a task MCP server. Use server/tool names from the "
+    "MCP catalog below; arguments is a JSON object for that tool.",
+    server="string",
+    tool="string",
+    arguments="object",
+)
+
 
 def clip(text):
   """Truncates `text` in the middle if it exceeds `RESULT_CHARS` characters.
@@ -220,7 +229,7 @@ def marked(messages):
   return out
 
 
-async def run_tool(session, fn):
+async def run_tool(session, fn, mcp_clients=None):
   """Executes a single tool call in the task container and returns its output.
 
   Rewrites `fn["arguments"]` as canonical JSON (or `"{}"` if invalid) so the
@@ -259,6 +268,8 @@ async def run_tool(session, fn):
           f"wrote {await session.write_file(args['path'], args['content'])}"
           f" bytes to {args['path']}"
       )
+    if name == "mcp_call":
+      return await _mcp_call(session, mcp_clients or {}, fn)
     return f"error: there is no tool named {name}"
   # ValueError: content with an unpaired surrogate
   except (taskbridge.TaskError, KeyError, ValueError) as exc:
@@ -519,7 +530,7 @@ async def _stream_reply(session, messages, tools, *, wrap_up, timeout):
   return reply, usage
 
 
-async def agent(session, messages, tools, until, final=False):
+async def agent(session, messages, tools, until, final=False, mcp_clients=None):
   """Runs the tool-calling loop on `messages` until the model answers.
 
   Prompts the model to wrap up immediately once fewer than `until` seconds
@@ -624,7 +635,7 @@ async def agent(session, messages, tools, until, final=False):
       await session.log(
           f"{call['function']['name']} {call['function']['arguments'][:200]}"
       )
-      content = await run_tool(session, call["function"])
+      content = await run_tool(session, call["function"], mcp_clients)
       messages.append(
           {"role": "tool", "tool_call_id": call["id"], "content": content}
       )
@@ -719,7 +730,10 @@ async def _verify_and_repair(session, work, summary, plan, task, variant):
         prompt = repair_prompt(report)
       work.append({"role": "user", "content": prompt})
       summary = (
-          await agent(session, work, TOOLS, WRAP_UP_SEC, final=True) or summary
+          await agent(
+              session, work, worker_tools, WRAP_UP_SEC, final=True,
+              mcp_clients=getattr(session, "_axiom_mcp_clients", None),
+          ) or summary
       )
       # refresh the mirror with repaired files; re-list so files a repair
       # CREATED (e.g. the missing deliverable) are mirrored and re-verified,
@@ -777,6 +791,86 @@ async def _verify_and_repair(session, work, summary, plan, task, variant):
   return summary
 
 
+MCP_CATALOG_MAX_CHARS = 12000
+
+
+def _mcp_server_url(server: dict) -> str:
+    for key in ("url", "endpoint", "base_url"):
+        value = server.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+async def _mcp_catalog(session):
+    """Discovers task MCP tools (names + short descriptions), best-effort.
+
+    Returns (clients_by_name, catalog_text). Any failure degrades to
+    ({}, "") so the run proceeds bash-only (R3 graceful absence).
+    """
+    clients: dict[str, taskbridge.MCPClient] = {}
+    lines: list[str] = []
+    try:
+        for server in getattr(session, "mcp_servers", []) or []:
+            name = str(server.get("name") or "").strip()
+            url = _mcp_server_url(server)
+            if not name or not url:
+                continue
+            client = taskbridge.MCPClient(session, url)
+            try:
+                await client.rpc(
+                    "initialize",
+                    {
+                        "protocolVersion": taskbridge.MCPClient.VERSION,
+                        "capabilities": {},
+                        "clientInfo": {"name": "axiom", "version": "1"},
+                    },
+                )
+                await client.rpc(
+                    "notifications/initialized", {}, notify=True
+                )
+                tools = await client.list_tools()
+            except Exception as exc:
+                await session.log(f"mcp: server {name} unavailable: {exc}")
+                continue
+            clients[name] = client
+            lines.append(f"\n### MCP server '{name}'")
+            for t in tools:
+                desc = " ".join(str(t.get("description") or "").split())[:200]
+                lines.append(f"- {t.get('name')}: {desc}" if desc else f"- {t.get('name')}")
+    except Exception as exc:  # discovery must never sink the run
+        await session.log(f"mcp: catalog skipped after error: {exc}")
+        return {}, ""
+    text = "\n".join(lines)
+    if len(text) > MCP_CATALOG_MAX_CHARS:
+        text = text[:MCP_CATALOG_MAX_CHARS] + "\n[... catalog truncated]"
+    return clients, text
+
+
+async def _mcp_call(session, clients, fn) -> str:
+    """Routes one generic mcp_call tool invocation; error strings, never raises."""
+    try:
+        args = json.loads(fn.get("arguments") or "{}")
+    except Exception:
+        return "error: mcp_call arguments are not a JSON object"
+    server_name = str(args.get("server") or "")
+    tool_name = str(args.get("tool") or "")
+    arguments = args.get("arguments")
+    if not isinstance(arguments, dict):
+        arguments = {}
+    client = clients.get(server_name)
+    if client is None or not tool_name:
+        return (
+            f"error: no MCP server '{server_name}' with tool '{tool_name}'; "
+            f"available servers: {sorted(clients)}"
+        )
+    try:
+        result = await client.call_tool(tool_name, arguments)
+        return clip(json.dumps(result, default=str))
+    except Exception as exc:
+        return f"error: MCPError: {exc}"
+
+
 async def solve(session):
   """Executes the planner, worker, and verifier loop for `session`.
 
@@ -813,6 +907,12 @@ async def solve(session):
     return left is None or left - wrap_up >= MIN_STEP_SEC
 
   task = session.instruction
+  # R3: discover MCP servers best-effort; absence falls back to bash-only.
+  mcp_clients, mcp_catalog = await _mcp_catalog(session)
+  session._axiom_mcp_clients = mcp_clients
+  worker_tools = TOOLS + ([MCP_CALL_TOOL] if mcp_clients else [])
+  if mcp_catalog:
+    await session.log(f"mcp catalog:\n{mcp_catalog[:2000]}")
   plan = await agent(
       session,
       conversation(PLANNER, session, task),
@@ -820,8 +920,17 @@ async def solve(session):
       until(1 - PLAN_SHARE),
   )
   await session.log(f"plan: {plan[:1000]}")
-  work = conversation(WORKER, session, f"{task}\n\n## Plan\n{plan}")
-  summary = await agent(session, work, TOOLS, until(CHECK_SHARE), final=True)
+  work_prompt = f"{task}\n\n## Plan\n{plan}"
+  if mcp_catalog:
+    work_prompt += (
+        "\n\n## MCP tools available via mcp_call(server, tool, arguments)\n"
+        + mcp_catalog
+    )
+  work = conversation(WORKER, session, work_prompt)
+  summary = await agent(
+      session, work, worker_tools, until(CHECK_SHARE), final=True,
+      mcp_clients=mcp_clients,
+  )
   variant = current_variant()
   if variant is not Variant.A:
     # AXIOM deterministic verify/repair stage (B/C) or generic-review
@@ -861,7 +970,10 @@ async def solve(session):
         ),
     })
     summary = (
-        await agent(session, work, TOOLS, WRAP_UP_SEC, final=True) or summary
+        await agent(
+            session, work, worker_tools, WRAP_UP_SEC, final=True,
+            mcp_clients=mcp_clients,
+        ) or summary
     )
   return summary or session.final_message
 
