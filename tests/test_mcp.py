@@ -22,6 +22,11 @@ class _FakeClient:
         self._tools = tools or []
         self._fail = fail
         self.calls = []
+        self.initialized = False
+
+    async def initialize(self):
+        self.initialized = True
+        return {"protocolVersion": "2025-06-18"}
 
     async def rpc(self, method, params=None, notify=False):
         if self._fail:
@@ -67,7 +72,14 @@ class _Factory:
 def test_catalog_builds_and_routes():
     fake = _FakeClient(
         "http://mcp/x",
-        tools=[{"name": "get_model", "description": "Fetch a model element"}],
+        tools=[{
+            "name": "get_model",
+            "description": "Fetch a model element",
+            "inputSchema": {
+                "properties": {"element_id": {"type": "string"}},
+                "required": ["element_id"],
+            },
+        }],
     )
     orig = _patch_clients(lambda session, url, **kw: fake)
     try:
@@ -75,6 +87,8 @@ def test_catalog_builds_and_routes():
         clients, catalog = asyncio.run(serve._mcp_catalog(session))
         assert "cad" in clients
         assert "get_model" in catalog
+        assert fake.initialized  # proper handshake, not raw rpc (A4)
+        assert "element_id" in catalog  # schema param names surfaced (A4)
         out = asyncio.run(
             serve._mcp_call(
                 session,

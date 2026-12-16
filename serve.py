@@ -826,17 +826,9 @@ async def _mcp_catalog(session):
                 continue
             client = taskbridge.MCPClient(session, url)
             try:
-                await client.rpc(
-                    "initialize",
-                    {
-                        "protocolVersion": taskbridge.MCPClient.VERSION,
-                        "capabilities": {},
-                        "clientInfo": {"name": "axiom", "version": "1"},
-                    },
-                )
-                await client.rpc(
-                    "notifications/initialized", {}, notify=True
-                )
+                # Proper handshake: records negotiated protocol version
+                # header the server requires clients to echo (audit A4).
+                await client.initialize()
                 tools = await client.list_tools()
             except Exception as exc:
                 await session.log(f"mcp: server {name} unavailable: {exc}")
@@ -845,7 +837,23 @@ async def _mcp_catalog(session):
             lines.append(f"\n### MCP server '{name}'")
             for t in tools:
                 desc = " ".join(str(t.get("description") or "").split())[:200]
-                lines.append(f"- {t.get('name')}: {desc}" if desc else f"- {t.get('name')}")
+                schema = t.get("inputSchema") or {}
+                props = (
+                    schema.get("properties")
+                    if isinstance(schema, dict)
+                    else {}
+                )
+                params = (
+                    ", ".join(sorted(props)[:12])
+                    if isinstance(props, dict) and props
+                    else ""
+                )
+                line = f"- {t.get('name')}"
+                if desc:
+                    line += f": {desc}"
+                if params:
+                    line += f" [params: {params}]"
+                lines.append(line)
     except Exception as exc:  # discovery must never sink the run
         await session.log(f"mcp: catalog skipped after error: {exc}")
         return {}, ""
