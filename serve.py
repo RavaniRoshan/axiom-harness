@@ -291,6 +291,46 @@ async def run_tool(session, fn, mcp_clients=None):
     return f"error: {type(exc).__name__}: {exc}"
 
 
+CONTEXT_SOFT_LIMIT = int(os.environ.get("CONTEXT_SOFT_LIMIT", "140000"))
+# The newest messages are never trimmed: the model needs the live turn.
+COMPACT_KEEP_RECENT = 6
+
+
+def _est_tokens(messages) -> int:
+  """Rough token estimate (~4 chars/token) for the whole conversation."""
+  return sum(len(str(m.get("content") or "")) for m in messages) // 4
+
+
+async def compact(session, messages, limit: int | None = None) -> bool:
+  """Proactively trims the oldest long tool results near the context limit.
+
+  Called between turns; a no-op below the soft limit. The newest
+  COMPACT_KEEP_RECENT messages are never touched. Returns whether anything
+  changed.
+  """
+  limit = CONTEXT_SOFT_LIMIT if limit is None else limit
+  if _est_tokens(messages) <= limit:
+    return False
+  tail = len(messages) - COMPACT_KEEP_RECENT
+  changed = 0
+  for n, m in enumerate(messages[:max(0, tail)]):
+    if m.get("role") != "tool":
+      continue
+    content = str(m.get("content") or "")
+    if len(content) <= CUT_KEEP:
+      continue
+    messages[n]["content"] = (
+        content[:CUT_KEEP]
+        + "\n[... cut to save context; run the tool again if needed]"
+    )
+    changed += 1
+  if changed:
+    await session.log(
+        f"context compact: cut {changed} old tool result(s) at ~{_est_tokens(messages)} est. tokens"
+    )
+  return changed > 0
+
+
 async def recover(session, messages, exc, waits, until):
   """Handles a failed model call and returns whether to retry.
 
@@ -663,6 +703,9 @@ async def agent(session, messages, tools, until, final=False, mcp_clients=None):
           f"\n[{int((session.time_left() - until) // 60)} minutes left for this"
           " step]"
       )
+    # R5: keep the conversation under the soft limit proactively rather
+    # than waiting for the endpoint's context-full 400.
+    await compact(session, messages)
 
 
 async def _fetch_inputs(session, mirror: Path) -> None:
