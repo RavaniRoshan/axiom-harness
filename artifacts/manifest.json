@@ -1,47 +1,52 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-15T21:54:57Z",
+  "created": "2026-12-16T09:39:43Z",
   "harness": {
     "name": "axiom-harness-dev",
     "model_api": "gemini/gemma-4-31b-it",
-    "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
+    "tree": "d78c89bca639e4a80a6954fdc5bb56c02b2fdca268f5a607efcda8e8ea2656ed",
     "files": {
       ".gitattributes": "100644 6313b56c57848efce05faa7aa7e901ccfc2886ea",
       ".gitignore": "100644 fda3ba9bfb473fac576abce66431240652b74131",
       "LICENSE": "100644 3b7bd28e3f89b0b8a197756318561dcd564e7ab3",
-      "README.md": "100644 9dc6428ddd9d2822d70477e4ff7c8bf466e150f8",
+      "README.md": "100644 e2c1cfd869d53e6099c2212cb11b12759529d378",
       "axiom/__init__.py": "100644 d255247673db45104f21fe192694e9d28e2bed08",
-      "axiom/batch.py": "100644 0b53751b7f12423f0199c926395ecb569df9542f",
+      "axiom/batch.py": "100644 7f9f2eaffe8ac2fb1ce0f7536457605b0a815eea",
+      "axiom/contract.py": "100644 542f53752ef7e4fc6d59978bf786a4633f818123",
       "axiom/controller.py": "100644 a043efac0ac2988a794cd5490be6927cd0262bf3",
       "axiom/extractors.py": "100644 6701a00246d30b5f41130ccd9e5fb8a725cd6a27",
       "axiom/lab_agent.py": "100644 83b1a2b3bf09f455c5235202bf55aa3e97135b40",
-      "axiom/ledger.py": "100644 16021ce3117e3019d70dcb7360c580f7e27fdaea",
+      "axiom/ledger.py": "100644 a493af59f006bb6762be4074211a5ab367ab2d0c",
       "axiom/repair.py": "100644 10e741d0b7d41d279d9baa17b4ab27d589c35244",
       "axiom/variants.py": "100644 12e75b04896fc01e733eb21864d81c61136d2d89",
-      "axiom/verify.py": "100644 c9d9910c3cfdd70105cca935768b793ff9f5e3fe",
-      "requirements.txt": "100644 74b4a5928a2e469128ee9c99848ab2a305faf2b7",
-      "serve.py": "100644 bc7fdc40182d793fbc07c65e9437171717c0b42b",
+      "axiom/verify.py": "100644 d595e334ff301bbc8ffce77a1cb539bcd5b32de0",
+      "requirements.txt": "100644 602816af890f2f68057b7c7a36e59d8669087746",
+      "serve.py": "100644 93c02da7580882837528a3267161c5d2804ae362",
       "submission.yaml": "100644 bc6903ac98ffda4983f1e5d4d050232387c4de7a",
       "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40",
       "tests/test_batch.py": "100644 0979742474afc34658d33417b4a77dc26294e082",
+      "tests/test_contract.py": "100644 15eeff9cf72736d4ddc0784c510a40fdfbcade11",
       "tests/test_controller.py": "100644 efe88a47adc39c42f918d75ad7da54835461401f",
+      "tests/test_evidence_seeding.py": "100644 810c596f6891ea28315674dcdb17e09f590a2b63",
       "tests/test_extractors.py": "100644 8bfaea227b76b51fcaacb436d06ba182e0213e3a",
+      "tests/test_hardening.py": "100644 c5154b81b67ebc9fc3cd6f90b33d1262313f0d68",
       "tests/test_ledger.py": "100644 78b38b76bca4a578fae1fdf95ade1ac3ba4758da",
+      "tests/test_mcp.py": "100644 99bd676c3db8c1df2a9168dbd1e6a45a3d7ff2b0",
       "tests/test_stream_reply.py": "100644 53304869f287b7954cb19882f52d855ac9445079",
       "tests/test_verify_repair.py": "100644 e7fe11b523859ec7d6a5fdba3deea6a5c3f4400c"
     },
-    "commit": "6718ed9de816bd6f180f128d86a801565fec25c6",
-    "dirty": false
+    "commit": "ad7751e32c632821c354f3f25fb00e35571a28b9",
+    "dirty": true
   },
   "tasks": {
     "data-center-site-model": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "axiom-harness-dev-20261215-193307",
       "trial": "data-center-site-model__Dxg7hgy",
       "ended": "ok",
       "reward": 0.0,
       "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "app/files/frontier__DCBim__p6_002/submission/model.ifc": "af3c00984c34bedd5c8737447340b4b2c6419d9c"
       },
@@ -50,24 +55,24 @@
       "skipped": []
     },
     "data-hall-mep-routing": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "axiom-harness-dev-20261215-193307",
       "trial": "data-hall-mep-routing__AEEMsCG",
       "ended": "ok",
       "reward": 0.0,
       "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {},
       "final_message": "a20c9c78d53efd9f090eb78a727cb942714f589b",
       "deleted": [],
       "skipped": []
     },
     "data-hall-mep-routing-offset": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "axiom-harness-dev-20261215-193307",
       "trial": "data-hall-mep-routing-offset__jvdN5uH",
       "ended": "ok",
       "reward": 0.0,
       "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "app/files/dc_model__hall_seed005_d100__mep_routing/output/solution.py": "e2749e8016c5d5c8cbd67875f5a4764cbe4f5f11"
       },
@@ -76,12 +81,12 @@
       "skipped": []
     },
     "fire-test-validation-memo": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "axiom-harness-dev-20261215-193307",
       "trial": "fire-test-validation-memo__o7CSTTt",
       "ended": "ok",
       "reward": 0.0,
       "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {},
       "final_message": "a0220da55a3758f35cf0bdeb8570755794033a7e",
       "deleted": [],
@@ -96,6 +101,21 @@
       "tree": "fef142bc2b5a7dad92a9a2e4eb16395050b146cdf80bdf49f0d37f28d847a0a3",
       "files": {},
       "final_message": "23f27638e2f2ffe25144f746e87fc217e67f5990",
+      "deleted": [],
+      "skipped": []
+    },
+    "engineers-estimate-check": {
+      "run": "axiom-harness-dev-20261216-091056",
+      "trial": "engineers-estimate-check__DJL5Ug2",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "d78c89bca639e4a80a6954fdc5bb56c02b2fdca268f5a607efcda8e8ea2656ed",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/cost_schedule.txt": "8e8df33019cf2df9fd96e03eb8802ea3b8c78138",
+        "filesystem/drainage_sheets.txt": "2de6716f47da5405b5b10b0b14ca9ae00a2be771"
+      },
+      "final_message": "b48edd18adec4da39e137857ad3a26bf474b59de",
       "deleted": [],
       "skipped": []
     }

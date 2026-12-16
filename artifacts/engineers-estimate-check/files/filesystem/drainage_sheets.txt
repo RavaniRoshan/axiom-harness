@@ -1,0 +1,393 @@
+    (see Sheet C-6 for basin location; Sheet C-9 for basin details).
+    Grading limits shown by heavy dashed line; disturbance area 40.0 acres for SWPPP purposes.
+    Sub-basin areas SB-1 through SB-12 as tabulated on Sheets C-4 through C-7 sum to approximately 42.05
+    acres; the 2.05-acre excess over the 40.0-acre Phase 3 gross parcel area reflects inclusion of adjacent
+    half-width right-of-way (Windmill Ln., Rainbow Blvd. tie-in, and interior collector) in the drainage tributary
+    areas per CCRFCD methodology, and does not indicate a boundary discrepancy.
+
+
+
+          SHEET C-5 — GRADING AND DRAINAGE PLAN, NORTHEAST QUADRANT
+
+Sheet 5 of 9 · Scale: 1″ = 40′
+Plan View
+
+Northeast quadrant of Phase 3. Depicts finish-grade contours at 1-foot intervals, lot pad elevations, swale flow
+arrows and subwatershed callouts for Lots 16 through 30, and continues the north-boundary interface with the
+recorded Phase 1–2 subdivision.
+
+
+
+Subwatershed Callouts
+
+ Sub-ba   Area (ac)                                                                         Tributary Description
+ sin
+
+ SB-4     4.10                                                                              Lots      16–22      and
+                                                                                            half-width of Sage
+                                                                                            Bloom Dr.; flows east
+                                                                                            to inlet at Sta. 12+20
+
+ SB-5     3.55                                                                              Lots     23–30     and
+                                                                                            half-width           of
+                                                                                            Chuckwalla       Way;
+                                                                                            flows south to inlet at
+                                                                                            Sta. 8+10
+
+ SB-6     2.20                                                                              North-perimeter
+                                                                                            landscape strip along
+                                                                                            common           phase
+                                                                                            boundary; flows east
+                                                                                            then     south    along
+                                                                                            interior gutter to inlet
+                                                                                            at Sta. 4+40
+
+
+
+
+Grading Callouts (Selected)
+
+    • Pad elevations Lot 16–30: 2,875.5′ to 2,872.0′ stepping down to the east and south.
+    • Rear-lot swale along the north property line of Lots 16–30 (adjoining the south boundary of the Phase 1–2
+    subdivision): FL 2,874.60′ at west end, FL 2,872.10′ at east end, 1.5′ deep, 4' bottom, transitioning to a
+    curbed gutter section at Sta. 4+40 tied to storm drain inlet SD-INL-6 on Sheet C-8.
+    • North-perimeter landscape strip constructed within the Phase 3 remainder parcel adjacent to and south of
+    the common phase boundary; landscape strip finish grade is 0.5′ below adjacent lot pad and drains toward
+    the interior swale described above.
+
+
+Notes
+
+    Perimeter grading within the north-perimeter landscape strip shall not divert stormwater across the common
+    phase boundary onto Phase 1–2 lots. Contractor to verify positive drainage southward before pavement.
+    Where the perimeter storm drain along the north boundary (Sheet C-8) is constructed within the Phase 3
+    remainder parcel adjacent to and south of the common boundary, coordinate trench limits and surface
+    restoration with landscape sheets L-1 through L-4.
+ SHEET C-6 — GRADING AND DRAINAGE PLAN, SOUTHWEST QUADRANT (DETENTION
+                                                     BASIN)
+
+Sheet 6 of 9 · Scale: 1″ = 40′
+
+
+
+Plan View
+
+Southwest quadrant of Phase 3, including the Phase 3 detention basin located in Common-Area Parcel "E" at
+the south side of the parcel, adjacent to Windmill Lane. Sheet depicts the basin footprint at surface, the basin
+access ramp from Desert Sage Pkwy., the emergency spillway, and the connection to the existing shared outfall
+pipe stub at the southwest corner of the parent parcel.
+
+
+
+Detention Basin — Plan View Callouts
+
+    • Detention basin footprint: irregular rectangular basin, approximately 293′ × 195′ at top-of-berm. Long
+    axis east-west. Surface area at top of berm ≈ 1.31 acres.
+    • Top of berm elevation: 2,859.20′.
+    • 100-year water surface elevation: 2,857.91′.
+    • Basin bottom elevation: 2,851.00′.
+    • Interior side slopes 4H:1V; exterior berm slopes 3H:1V.
+    • Access ramp from Desert Sage Pkwy. terminus at 6% grade to basin bottom for maintenance vehicles.
+    • Emergency spillway on east berm, weir crest elevation 2,858.50′, 20′ wide broad-crested weir over
+    compacted fill with rip-rap protection to grade below.
+    • Outlet control structure at west end of basin — reinforced concrete headwall with orifice plate and trash
+    rack (see Sheet C-9 for detail).
+    shared detention basin shown on Sheet C-6.
+
+
+
+   SHEET C-8 — STORM DRAIN PLAN AND PROFILE, NORTH BOUNDARY ALIGNMENT
+
+Sheet 8 of 9 · Scale: 1″ = 40′ H, 1″ = 4′ V
+
+
+
+Plan View (Upper Half of Sheet)
+
+Plan view of the storm drain alignment along the north portion of the Phase 3 parcel. The trunk storm drain (Line
+A) runs west-to-east along a corridor within the Phase 3 remainder parcel, adjacent to and south of the common
+boundary with the recorded Phase 1–2 subdivision, tying at its east end to the shared onsite detention basin via
+Line B (south leg along Desert Sage Pkwy. and Chuckwalla Way to the basin shown on Sheet C-6).
+
+The alignment follows the north boundary of the Phase 3 remainder parcel from STA 0+00 at CP-101 (NW
+corner of Phase 3 remainder) east to STA 26+49.65 at CP-118 (NE corner), then turns south along Line B to
+reach the detention basin. Storm drain structures numbered S-1 through S-14 on Line A; Line B carries
+the outfall reach to basin inflow structure S-15 (shown on Sheet C-6). Only Line A is drawn here.
+
+
+
+Structure Schedule — Line A (S-1 through S-14)
+
+ Structure       Type            Station         Rim Elev. (ft)   Invert In (ft)   Invert Out (ft)   Pipe Out
+
+ S-1             5' dia. manhole 0+00.00         2,879.10         —                2,872.10          36″ RCP E
+                 (headwall     /
+                 cleanout)
+
+ S-2             Curb inlet   + 2+13.58          2,878.60         2,871.05         2,870.83          36″ RCP E
+                 junction
+                 manhole
+
+ S-3             Curb inlet      3+96.65         2,878.05         2,869.94         2,869.74          36″ RCP E
+
+ S-4             Curb inlet   + 6+10.23          2,877.42         2,868.69         2,868.47          36″ RCP E
+                 junction
+                 manhole
+ Structure       Type            Station         Rim Elev. (ft)   Invert In (ft)   Invert Out (ft)   Pipe Out
+
+ S-5             Curb inlet      8+69.58         2,876.78         2,867.13         2,866.93          48″ RCP E
+
+ S-6             Curb inlet   + 11+28.93         2,876.10         2,865.61         2,865.39          48″ RCP E
+                 junction
+                 manhole
+
+ S-7             Junction        13+12.00        2,875.60         2,864.53         2,864.31          48″ RCP E
+                 manhole
+
+ S-8             Curb inlet   + 15+56.09         2,874.94         2,863.12         2,862.86          60″ RCP E
+                 junction
+                 manhole
+
+ S-9             Curb inlet      17+62.04        2,874.40         2,861.83         2,861.63          60″ RCP E
+
+ S-10            Junction    19+75.62            2,873.85         2,860.58         2,860.36          60″ RCP E
+                 manhole (PC
+                 curve area)
+
+ S-11            Junction    21+09.11            2,873.60         2,859.79         2,859.57          60″ RCP E
+                 manhole (PT
+                 curve area)
+
+ S-12            Curb inlet   + 23+03.62         2,873.10         2,858.64         2,858.42          60″ RCP E
+                 junction
+                 manhole
+
+ S-13            Curb inlet      25+01.95        2,872.55         2,857.46         2,857.24          60″ RCP E
+
+ S-14            Junction        26+49.65        2,872.10         2,856.58         2,856.36          60″ RCP S
+                 manhole (tie to
+                 Line B)
+
+
+Line A total run: 2,649.67 linear feet; the trunk parallels the recorded north boundary at a
+nominal 10.00 ft southerly offset. Trunk laid at a uniform 0.594% from S-1 invert
+out 2,872.10 to S-14 invert out 2,856.36; hydraulic grade line checked at each junction under the
+100-year, 6-hour design storm.
+
+
+Alignment Callouts on Plan View
+
+    • Line A alignment offset southerly from and generally parallel to the recorded north boundary of the Phase
+    3 remainder parcel between STA 0+00 (CP-101) and STA 26+49.65 (CP-118), with horizontal PI matching
+    the boundary courses:
+    • Tangent segment following courses L1, L2, L3 (STA 0+00 to STA 11+24.25).
+    • Curve segment following C1 (STA 11+24.25 to STA 13+35.07), radius 990.00′ (10.00′ offset from
+    boundary curve).
+    • Tangent segment following L4, L5 (STA 13+35.07 to STA 17+11.78).
+    • Match line B–B′ crossed at STA 17+11.78.
+    • Tangent segment following L6 (STA 17+11.78 to STA 20+52.33).
+    • Curve segment following C2 (STA 20+52.33 to STA 22+21.52), radius 1,210.00′ (storm drain alignment
+    held 10.00′ southerly offset from the recorded boundary curve at R = 1,200.00′).
+    • Tangent segment following L7 (STA 22+21.52 to STA 23+49.96).
+    • Tangent segment following L8, L9, L10 (STA 23+49.96 to STA 26+49.65).
+Line A horizontal alignment is set at a nominal 10.00′ southerly offset from the recorded north boundary. Surface
+improvements above Line A are the north-perimeter landscape strip (see Sheet C-5) with pull-boxes, valve
+covers and cleanouts stubbed to grade at each S-structure.
+
+
+
+Profile View (Lower Half of Sheet)
+
+Profile view along Line A alignment, STA 0+00 (west, left) to STA 26+49.65 (east, right). Horizontal scale 1″ =
+40′; vertical scale 1″ = 4′. Datum 2,860.00 ft.
+
+Profile depicts:
+
+    • Existing ground line: straight-line interpolation between spot elevations at 100-ft stations, sloping from
+    2,879.4′ at STA 0+00 down to 2,872.5′ at STA 26+49.65.
+    • Finish grade / landscape strip surface: parallels existing ground with cut/fill balancing.
+    • Storm drain pipe: 36″ RCP from S-1 to S-5 (STA 0+00.00 to 8+69.58); 48″ RCP from S-5 to S-8 (STA 8+69.58 to
+    15+56.09); 60″ RCP from S-8 to S-14 (STA 15+56.09 to 26+49.65) and 60″ RCP downstream of S-14 on Line B.
+    • Pipe crown clearance below finish grade: minimum 4.0′ (checked at all structures).
+    • Hydraulic grade line under 100-year, 6-hour design storm shown as dashed line above pipe invert,
+    remains below rim elevation at all junctions.
+
+
+Storm Drain Design Notes
+
+    All storm drain pipe shall be Class III reinforced concrete pipe (RCP), ASTM C76, with rubber-gasketed
+    joints conforming to ASTM C443.
+    Trench excavation, bedding, backfill and compaction per Clark County Standard Drawings SD-201 and
+    SD-202. Bedding: 6″ Class A crushed gravel; initial backfill to 12″ above pipe crown; final backfill compacted
+    to 95% of maximum dry density per ASTM D1557.
+    All manholes are 5-foot inside diameter unless noted otherwise, precast concrete per Clark County
+    Standard Drawing SD-301, with cast-iron frame and cover marked "STORM DRAIN".
+    Curb inlets are Type G with 8-foot opening per Clark County Standard Drawing SD-305.
+    Contractor shall coordinate all crossings of storm drain with wet utility (water main and sanitary sewer) plans
+    and with dry utility joint trench (electric, gas, telecommunications) per the composite plans under separate
+    cover.
+    Contractor to expose existing Phase 2 storm drain stub at Sta. 3+60 on Chuckwalla Way and verify invert
+    prior to construction of Line B tie-in at S-14.
+    Line A alignment set at a nominal 10.00′ southerly offset from the recorded north boundary of the Phase 3
+    remainder parcel; refer to Sheets C-2 and C-3 for boundary geometry per NFM-24-0118.
+    Alignment stationing continues to Line B on Sheet C-6 (STA 26+49.65 on Line A corresponds to STA 0+00
+    on Line B).
+    Trench excavation limits fall within the Phase 3 remainder parcel; no work proposed within the Phase 1–2
+    recorded boundary.
+
+
+
+   SHEET C-9 — DETENTION BASIN DETAILS, CROSS-SECTIONS AND WEIR DETAILS
+Sheet 9 of 9 · Scale: As noted
+
+
+
+Storage Summary Table
+
+Storage volume computed by the average-end-area method between contours plotted at 1-foot intervals from
+basin bottom (elev. 2,851.00′) to 100-year water surface (elev. 2,857.91′). Values keyed to the accepted master
+drainage study allocation.
+
+ Elevati   Contour Area (sf)                                Incremental      Storage Cumulative Storage (ac-ft)
+ on (ft)                                                    (ac-ft)
+
+ 2,851.    29,450                                           —                         0.00
+ 00
+ (basin
+ bottom
+ )
+
+ 2,852.    32,380                                           0.71                      0.71
+ 00
+
+ 2,853.    35,420                                           0.78                      1.49
+ 00
+
+ 2,854.    38,600                                           0.85                      2.34
+ 00
+
+ 2,855.    41,910                                           0.92                      3.26
+ 00
+
+ 2,856.    45,340                                           1.00                      4.26
+ 00
+
+ 2,857.    48,900                                           1.08                      5.34
+ 00
+
+ 2,857.    52,250                                           1.06                      6.40
+ 91
+ (100-yr
+ WSEL)
+
+ 2,858. 54,480                                              0.72                      7.12 (freeboard reserve)
+ 50 (spil
+ lway
+ crest)
+
+ 2,859. 57,180                                              0.90                      8.02 (structural volume)
+ 20 (top
+ of
+ berm)
+
+
+Phase 3 detention allocation: 6.4 acre-feet — matches the accepted allocation for Phase 3 identified in the
+Master Drainage Study — Desert Sage Ranch (140 acres), Table 4-1, Revision 1 dated February 2022,
+accepted by CCRFCD 02/28/2022. Basin sized to provide the allocated storage volume between basin bottom
+and 100-year water surface as tabulated above.
+
+
+
+Cross-Section A–A′ — Longitudinal (East-West), Through Outlet Control
+Detail Callouts:
+
+    • Basin bottom elevation 2,851.00′, longitudinal slope 0.5% to outlet.
+    • Interior side slopes 4H:1V (both north and south sides of basin at long axis).
+    • Top-of-berm elevation 2,859.20′ (both ends).
+    • 100-year water surface 2,857.91′ shown as dashed horizontal line.
+    • Outlet control structure at west end: 4′ × 4′ reinforced concrete headwall with 12″ × 18″ orifice plate at
+    invert elev. 2,851.00′, trash rack at outlet opening.
+    • 30″ RCP from outlet structure to existing shared outfall stub at SW corner of parent parcel; invert at basin
+    outlet elev. 2,851.00′, invert at existing stub 2,850.75′.
+    • Access ramp descending from top of berm to basin bottom at 6% grade.
+
+
+Cross-Section B–B′ — Transverse (North-South), Through Basin Midpoint
+
+Detail Callouts:
+
+    • Basin width at top of berm: 195′.
+    • Basin width at basin bottom: 129′.
+    • Side slopes 4H:1V both sides.
+    • 12″ topsoil / hydroseed on side slopes; basin bottom lined with 6″ compacted native soil, groomed for
+    positive drainage to outlet.
+    • Perimeter maintenance path at top of north berm, 12′ wide, 6″ aggregate base.
+
+
+Detail — Emergency Spillway (Weir)
+
+Detail Callouts:
+
+    • Broad-crested weir over compacted fill on east berm.
+    • Weir crest elevation 2,858.50′ (0.71′ above 100-year water surface).
+    • Weir length: 20′ (along berm).
+    • Weir width: 6′ (in direction of flow).
+    • Weir surface: 12″ × 18″ articulated concrete block over geotextile filter fabric.
+    • Downstream apron: 15′ × 20′ grouted rip-rap, D50 = 12″, extending from weir toe to natural grade beyond
+    the berm at elevation 2,853.00′.
+    • Design overflow discharge (routing check under storm exceeding 100-year, 24-hour input): flow spreads to
+    downstream open swale in Common-Area Parcel "E" and exits at Windmill Ln. gutter line.
+
+
+Detail — Outlet Control Structure and Orifice Plate
+
+Detail Callouts:
+    • Reinforced concrete headwall 4′ wide × 4′ tall, footing at elev. 2,850.00′, wall top at elev. 2,859.20′, poured
+    against basin toe of slope.
+    • Orifice plate: ¼″ steel plate, 12″ high × 18″ wide opening, bolted to headwall face, center of opening at
+    elev. 2,851.50′ (invert of opening at 2,851.00′).
+    • Trash rack: 5/8″ steel bars at 6″ o.c. horizontal, spanning full width of headwall opening, hinged at top for
+    maintenance access.
+    • 30″ RCP downstream of headwall, invert at headwall face 2,851.00′, sloped at 0.25% to shared outfall pipe
+    stub.
+
+
+Detail — Access Ramp
+
+Detail Callouts:
+
+    • Ramp width 15′; longitudinal grade 6%.
+    • Surface: 6″ aggregate base course over compacted subgrade.
+    • Ramp constructed within the east berm, descending from top of berm at gate location to basin bottom.
+    • Vehicle gate at top of ramp: 12′ wide swing gate, chain-link with privacy slats, locked with HOA
+    maintenance padlock.
+
+
+Basin Notes
+
+    Detention basin is sized to store the Phase 3 allocation of 6.4 acre-feet between basin bottom (elev.
+    2,851.00′) and 100-year water surface (elev. 2,857.91′) as tabulated in the Storage Summary Table on this
+    sheet.
+    Basin allocation is keyed to the accepted Master Drainage Study — Desert Sage Ranch (140 acres), Table
+    4-1, Revision 1 dated February 2022, accepted by the Clark County Regional Flood Control District
+    02/28/2022.
+    Basin storage is provided within Common-Area Parcel "E" (see Sheet C-6). Common-Area Parcel "E" and
+    all basin appurtenances (outlet control, emergency spillway, access ramp, gate and maintenance path) shall
+    be owned and maintained by the Desert Sage Ranch Community Association.
+    Freeboard between the 100-year water surface (2,857.91′) and the top of berm (2,859.20′) is 1.29′, meeting
+    the CCRFCD minimum freeboard requirement of 1.0 foot.
+    Emergency spillway crest set at 2,858.50′, 0.60′ above the 100-year water surface and 0.70′ below the top
+    of berm.
+    Basin bottom shall be graded to drain to the outlet control structure at a minimum longitudinal slope of 0.5%.
+    No standing water within 72 hours of a design event.
+    Outlet control orifice sized to attenuate the phase inflow such that the shared outfall discharge for the fully
+    developed 140-acre site remains at or below Q100 = 78 cfs per the master drainage study.
+    Basin maintenance, inspection and sediment removal shall be performed by the Desert Sage Ranch HOA in
+    accordance with the approved operations and maintenance manual.
+
+
+END OF PLAN SET — 9 SHEETS · C-1 THROUGH C-9
+Prepared by Sundial Engineering & Survey · Job No. 2201-03 · Drawn: MRO · Checked: JRK Issued for First
+Submittal — 08/21/2026 · Clark County Public Works Application IP-26-100288 Seal block unsigned — draft /
+review submittal.
+
