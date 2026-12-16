@@ -132,12 +132,13 @@ create or change any file. If everything holds, reply with the single word PASS 
 with a numbered list of the gaps, each specific enough to fix."""
 
 
-def tool(name, description, **params):
+def tool(name, description, optional=(), **params):
   """Builds an OpenAI function-tool definition dictionary.
 
   Args:
     name: Tool function name.
     description: Human-readable tool description.
+    optional: Parameter names that are not required.
     **params: Parameter names mapped to their JSON Schema type strings.
 
   Returns:
@@ -151,7 +152,7 @@ def tool(name, description, **params):
           "parameters": {
               "type": "object",
               "properties": {k: {"type": v} for k, v in params.items()},
-              "required": list(params),
+              "required": [k for k in params if k not in optional],
           },
       },
   }
@@ -160,8 +161,12 @@ def tool(name, description, **params):
 TOOLS = [
     tool(
         "bash",
-        "Run a bash command (120 s limit) and return its exit code and output.",
+        "Run a bash command and return its exit code and output. "
+        "timeout_sec optionally extends the limit (max 600 s) for long "
+        "solvers/extractions.",
+        optional=("timeout_sec",),
         command="string",
+        timeout_sec="integer",
     ),
     tool("read_file", "Read a text file.", path="string"),
     tool(
@@ -261,7 +266,13 @@ async def run_tool(session, fn, mcp_clients=None):
     )
   try:
     if name == "bash":
-      result = await session.exec(args["command"])
+      raw_timeout = args.get("timeout_sec")
+      try:
+        timeout_sec = int(raw_timeout) if raw_timeout is not None else 120
+      except (TypeError, ValueError):
+        timeout_sec = 120
+      timeout_sec = max(1, min(timeout_sec, 600))
+      result = await session.exec(args["command"], timeout_sec=timeout_sec)
       return clip(f"exit code {result['exit_code']}\n{result['output']}")
     if name == "read_file":
       return clip(

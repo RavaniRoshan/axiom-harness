@@ -40,6 +40,29 @@ def test_named_path_contract_remains_major(tmp_path):
     assert path_fails and path_fails[0].severity == "major"
 
 
+def test_bash_tool_advertises_timeout_and_forwards_capped():
+    import asyncio
+    import json
+
+    bash_tool = next(t for t in serve.TOOLS if t["function"]["name"] == "bash")
+    assert "timeout_sec" in bash_tool["function"]["parameters"]["properties"]
+
+    seen = {}
+
+    class _Session:
+        async def exec(self, command, timeout_sec=120):
+            seen["timeout"] = timeout_sec
+            return {"exit_code": 0, "output": "done"}
+
+    fn = {
+        "name": "bash",
+        "arguments": json.dumps({"command": "sleep 400", "timeout_sec": 99999}),
+    }
+    out = asyncio.run(serve.run_tool(_Session(), fn))
+    assert "done" in out
+    assert seen["timeout"] == 600  # capped, never unbounded
+
+
 def test_non_bom_workbook_is_unresolved_not_major(tmp_path):
     from openpyxl import Workbook
 
